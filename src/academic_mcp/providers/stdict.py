@@ -22,7 +22,7 @@ class StdictProvider(BaseProvider):
     display_name: ClassVar[str] = "표준국어대사전"
     category: ClassVar[ProviderCategory] = ProviderCategory.DICTIONARY
 
-    BASE_URL = "https://stdict.korean.go.kr/api/search.do"
+    BASE_URL = "https://kdict.korean.go.kr/standard/api/search.do"  # 2026-12-22 옛 stdict 주소는 302로 여기에 넘긴다
 
     def is_available(self) -> bool:
         return self.api_key is not None
@@ -37,7 +37,7 @@ class StdictProvider(BaseProvider):
             "q": query.keyword,
             "req_type": "json",  # JSON 사용 (XML보다 파싱 용이)
             "start": "1",
-            "num": str(query.max_results),
+            "num": str(max(10, query.max_results)),  # API가 10 미만을 거부한다
             "sort": "dict",  # 사전순 정렬
             "part": "word",  # 어휘 검색
         }
@@ -45,7 +45,7 @@ class StdictProvider(BaseProvider):
         try:
             response = await self.client.get(self.BASE_URL, params=params)
             response.raise_for_status()
-            return self._parse_response(response.text)
+            return self._parse_response(response.text)[:query.max_results]
 
         except Exception as e:
             print(f"[Stdict] Search error: {e}")
